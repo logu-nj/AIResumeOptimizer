@@ -1,0 +1,34 @@
+@host = http://localhost:5112
+
+### Health
+GET {{host}}/health
+
+### Optimize (Semantic Kernel)
+POST {{host}}/api/optimize
+Content-Type: application/json
+
+{
+  "resumeText": "Jane Doe\nSkills: C#, Azure, SQL",
+  "jobDescriptionText": "Looking for C#, Docker, Kubernetes.",
+  "framework": "SemanticKernel",
+  "tenantId": null,
+  "correlationId": null
+}
+
+### Optimize (Microsoft.Extensions.AI)
+POST {{host}}/api/optimize
+Content-Type: application/json
+
+{
+  "resumeText": "Jane Doe\nSkills: C#, Azure, SQL",
+  "jobDescriptionText": "Looking for C#, Docker, Kubernetes.",
+  "framework": "MicrosoftExtensionsAi",
+  "tenantId": null,
+  "correlationId": null
+}
+
+### Streaming demo (MEAI)
+POST {{host}}/api/streamingdemo/chat
+Content-Type: application/json
+
+"Say hello in one short sentence."
