@@ -72,13 +72,29 @@ JOB_DESCRIPTION:
 """ + jobDescription;
 
     public static string KernelMemoryAsk(string resume, string jobDescription) =>
+        JsonOnlyGuard +
         """
+
 You are an expert resume coach with access to indexed resume and job description chunks.
-Return a single JSON object with the same schema as combining these parts:
-headline, sections, skills, normalizedPlainText,
-atsStrengths, atsRisks, estimatedAtsScore, atsRationale,
-matchedSkills, transferableSkills, gaps, missingKeywords, improvementSuggestions,
-clarificationQuestions, finalOptimizedSummary, memoryContextDigest (explain which retrieved facts you leaned on).
+Return a single JSON object exactly matching this schema:
+{
+  "headline": "string",
+  "sections": ["string"],
+  "skills": ["string"],
+  "normalizedPlainText": "string",
+  "atsStrengths": ["string"],
+  "atsRisks": ["string"],
+  "estimatedAtsScore": 0,
+  "atsRationale": "string",
+  "matchedSkills": ["string"],
+  "transferableSkills": ["string"],
+  "gaps": ["string"],
+  "missingKeywords": ["string"],
+  "improvementSuggestions": ["string"],
+  "clarificationQuestions": ["string"],
+  "finalOptimizedSummary": "string",
+  "memoryContextDigest": "string"
+}
 
 RESUME (verbatim for grounding):
 """ + resume + """

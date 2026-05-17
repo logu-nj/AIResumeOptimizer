@@ -71,8 +71,22 @@ public sealed class KernelMemoryResumePipeline(
                 .ConfigureAwait(false);
 
             steps.Add("km-ask");
-
-            var json = ModelJsonExtractor.ExtractJsonObject(answer.Result);
+            var res = answer.Result.Replace("```json", "").Replace("```","").Trim(); 
+            var json = ModelJsonExtractor.TryExtractJsonObject(answer.Result);
+            if (json is null)
+            {
+                // The model either returned no JSON or the response was truncated before
+                // the closing brace. Log the first 400 chars to aid diagnosis.
+                var preview = string.IsNullOrWhiteSpace(answer.Result)
+                    ? "<empty>"
+                    : answer.Result[..Math.Min(answer.Result.Length, 400)];
+                logger.LogWarning(
+                    "KernelMemory answer did not contain complete JSON (correlation {CorrelationId}). " +
+                    "Raw preview: {Preview}", correlationId, preview);
+                throw new InvalidOperationException(
+                    $"Kernel Memory answer did not contain a complete JSON object. " +
+                    $"The model output may have been truncated. Preview: {preview}");
+            }
             var consolidated = ModelJsonExtractor.DeserializeRequired<KernelMemoryConsolidatedResponse>(json);
 
             var approx = ApproxTokens(answer.Result);

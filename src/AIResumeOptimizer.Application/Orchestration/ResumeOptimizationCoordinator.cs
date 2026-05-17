@@ -17,6 +17,9 @@ public sealed class ResumeOptimizationCoordinator(
 
     public async Task<ResumeOptimizationResult> OptimizeAsync(ResumeOptimizationRequest request, CancellationToken cancellationToken)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.ResumeText, nameof(request.ResumeText));
+        ArgumentException.ThrowIfNullOrWhiteSpace(request.JobDescriptionText, nameof(request.JobDescriptionText));
+
         var correlationId = request.CorrelationId ?? Guid.NewGuid();
         request = request with { CorrelationId = correlationId };
 
@@ -78,7 +81,8 @@ public sealed class ResumeOptimizationCoordinator(
                 CompletedAt = DateTimeOffset.UtcNow,
                 ErrorDetail = "cancelled"
             };
-            await runRepository.SaveAsync(cancelled, cancellationToken).ConfigureAwait(false);
+            // The original token is already signalled — use None so this audit write succeeds.
+            await runRepository.SaveAsync(cancelled, CancellationToken.None).ConfigureAwait(false);
             throw;
         }
         catch (Exception ex)
@@ -97,7 +101,12 @@ public sealed class ResumeOptimizationCoordinator(
 
     private static string ComputeFingerprint(ResumeOptimizationRequest request)
     {
-        var bytes = Encoding.UTF8.GetBytes(request.ResumeText + "\n" + request.JobDescriptionText + "\n" + request.Framework);
+        // Framework is an enum, always safe to call ToString(); ResumeText / JobDescriptionText
+        // are validated non-null/empty before this is ever reached.
+        var bytes = Encoding.UTF8.GetBytes(
+            (request.ResumeText ?? string.Empty) + "\n" +
+            (request.JobDescriptionText ?? string.Empty) + "\n" +
+            request.Framework.ToString());
         return Convert.ToHexString(SHA256.HashData(bytes));
     }
 }

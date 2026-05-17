@@ -1,9 +1,8 @@
-using System.Text.Json.Serialization;
 using AIResumeOptimizer.Api.Middleware;
 using AIResumeOptimizer.Infrastructure;
 using AIResumeOptimizer.Infrastructure.Persistence;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.EntityFrameworkCore;
+using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);

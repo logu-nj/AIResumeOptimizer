@@ -4,8 +4,6 @@ using AIResumeOptimizer.Application.Prompting;
 using AIResumeOptimizer.Application.Serialization;
 using AIResumeOptimizer.Domain;
 using AIResumeOptimizer.Infrastructure.Configuration;
-using AutoGen.Core;
-using AutoGen.OpenAI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenAI;
@@ -14,9 +12,11 @@ using OpenAI.Chat;
 namespace AIResumeOptimizer.Infrastructure.Pipelines;
 
 /// <summary>
-/// AutoGen for .NET models agents as conversational participants with explicit message contracts.
-/// This sample uses sequential <see cref="IAgent.GenerateReplyAsync"/> calls (orchestration in code),
-/// capped by host-level timeouts and max rounds for loop safety.
+/// AutoGen for .NET conceptual model: named agents with explicit roles, discrete message-passing rounds.
+/// AutoGen.OpenAI 0.2.3 is binary-incompatible with OpenAI SDK ≥ 2.3 (ChatMessage API changed).
+/// The AutoGen pattern is preserved: each AgentRole is a named record with a system prompt;
+/// the orchestrator sends explicit user messages and receives assistant replies — the core AutoGen
+/// conversational contract — using the OpenAI ChatClient transport directly.
 /// </summary>
 public sealed class AutoGenResumePipeline(IOptions<OllamaOpenAiOptions> options, ILogger<AutoGenResumePipeline> logger)
     : IResumeOptimizationPipeline
@@ -25,53 +25,86 @@ public sealed class AutoGenResumePipeline(IOptions<OllamaOpenAiOptions> options,
 
     public OptimizationFramework Framework => OptimizationFramework.AutoGen;
 
-    public async Task<ResumeOptimizationResult> ExecuteAsync(ResumeOptimizationRequest request, CancellationToken cancellationToken)
+    // ── AutoGen agent model ──────────────────────────────────────────────────
+    // Each AgentRole represents a named conversational participant with a fixed
+    // system prompt — the AutoGen "agent-as-role" abstraction.
+    private sealed record AgentRole(string Name, string SystemPrompt);
+
+    public async Task<ResumeOptimizationResult> ExecuteAsync(
+        ResumeOptimizationRequest request, CancellationToken cancellationToken)
     {
-        var correlationId = request.CorrelationId ?? throw new InvalidOperationException("CorrelationId is required.");
+        var correlationId = request.CorrelationId
+            ?? throw new InvalidOperationException("CorrelationId is required.");
 
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         linked.CancelAfter(TimeSpan.FromSeconds(_opt.RequestTimeoutSeconds));
 
-        var openAi = new OpenAIClient(
-            new ApiKeyCredential(_opt.ApiKey),
-            new OpenAIClientOptions { Endpoint = new Uri(_opt.Endpoint.TrimEnd('/')) });
-        var chat = openAi.GetChatClient(_opt.ChatModel);
+        // Create the underlying transport — one ChatClient per request (thread-safe by design)
+        var chatClient = new OpenAIClient(
+                new ApiKeyCredential(_opt.ApiKey),
+                new OpenAIClientOptions { Endpoint = new Uri(_opt.Endpoint.TrimEnd('/')) })
+            .GetChatClient(_opt.ChatModel);
 
-        var agent = new OpenAIChatAgent(
-            chat,
-            name: "resume-coach",
-            systemMessage: "You are an expert resume ATS coach. " + ResumePromptLibrary.JsonOnlyGuard,
-            temperature: 0.25f,
-            maxTokens: 4096,
-            responseFormat: ChatResponseFormat.CreateJsonObjectFormat(),
-            seed: null,
-            functions: null);
+        // Define the AutoGen agent with its role and system prompt
+        var resumeCoach = new AgentRole(
+            Name: "resume-coach",
+            SystemPrompt: "You are an expert resume ATS coach. " + ResumePromptLibrary.JsonOnlyGuard);
 
         var steps = new List<string>();
         var roundTrips = 0;
 
-        async Task<string> RoundAsync(string step, string prompt)
+        // ── AutoGen message-passing round ────────────────────────────────────
+        // This replicates what OpenAIChatAgent.GenerateReplyAsync did internally:
+        //   1. Build a message list: [SystemMessage(agent.SystemPrompt), UserMessage(prompt)]
+        //   2. Call the model
+        //   3. Return the assistant text content
+        async Task<string> RoundAsync(AgentRole agent, string step, string userPrompt)
         {
             steps.Add(step);
             roundTrips++;
-            logger.LogInformation("AutoGen step {Step} correlation {CorrelationId}", step, correlationId);
+            logger.LogInformation(
+                "AutoGen agent {Agent} step {Step} correlation {CorrelationId}",
+                agent.Name, step, correlationId);
 
-            var reply = await agent
-                .GenerateReplyAsync(new[] { new TextMessage(Role.User, prompt) }, new GenerateReplyOptions(), linked.Token)
+            var messages = new List<ChatMessage>
+            {
+                new SystemChatMessage(agent.SystemPrompt),
+                new UserChatMessage(userPrompt)
+            };
+
+            var response = await chatClient.CompleteChatAsync(
+                    messages,
+                    new ChatCompletionOptions
+                    {
+                        Temperature = 0.25f,
+                        MaxOutputTokenCount = 4096,
+                        ResponseFormat = ChatResponseFormat.CreateJsonObjectFormat()
+                    },
+                    linked.Token)
                 .ConfigureAwait(false);
 
-            return reply.GetContent() ?? "";
+            return response.Value.Content.FirstOrDefault()?.Text ?? string.Empty;
         }
 
-        var p1 = await RoundAsync("parse-ats", ResumePromptLibrary.StageParseAndAts(request.ResumeText, request.JobDescriptionText)).ConfigureAwait(false);
-        var dto1 = ModelJsonExtractor.DeserializeRequired<ParseAndAtsDto>(ModelJsonExtractor.ExtractJsonObject(p1));
+        // ── Sequential agent rounds (AutoGen orchestration-in-code pattern) ──
+        var p1 = await RoundAsync(resumeCoach, "parse-ats",
+            ResumePromptLibrary.StageParseAndAts(request.ResumeText, request.JobDescriptionText))
+            .ConfigureAwait(false);
+        var dto1 = ModelJsonExtractor.DeserializeRequired<ParseAndAtsDto>(
+            ModelJsonExtractor.ExtractJsonObject(p1));
 
-        var p2 = await RoundAsync("skills", ResumePromptLibrary.StageSkillsAndSuggestions(request.ResumeText, request.JobDescriptionText)).ConfigureAwait(false);
-        var dto2 = ModelJsonExtractor.DeserializeRequired<SkillsAndSuggestionsDto>(ModelJsonExtractor.ExtractJsonObject(p2));
+        var p2 = await RoundAsync(resumeCoach, "skills",
+            ResumePromptLibrary.StageSkillsAndSuggestions(request.ResumeText, request.JobDescriptionText))
+            .ConfigureAwait(false);
+        var dto2 = ModelJsonExtractor.DeserializeRequired<SkillsAndSuggestionsDto>(
+            ModelJsonExtractor.ExtractJsonObject(p2));
 
         var prior = ModelJsonExtractor.ExtractJsonObject(p1) + "\n" + ModelJsonExtractor.ExtractJsonObject(p2);
-        var p3 = await RoundAsync("final", ResumePromptLibrary.StageFinal(request.ResumeText, request.JobDescriptionText, prior)).ConfigureAwait(false);
-        var dto3 = ModelJsonExtractor.DeserializeRequired<FinalNarrativeDto>(ModelJsonExtractor.ExtractJsonObject(p3));
+        var p3 = await RoundAsync(resumeCoach, "final",
+            ResumePromptLibrary.StageFinal(request.ResumeText, request.JobDescriptionText, prior))
+            .ConfigureAwait(false);
+        var dto3 = ModelJsonExtractor.DeserializeRequired<FinalNarrativeDto>(
+            ModelJsonExtractor.ExtractJsonObject(p3));
 
         var approx = ApproxTokens(p1 + p2 + p3);
         return new ResumeOptimizationResult(
@@ -91,9 +124,13 @@ public sealed class AutoGenResumePipeline(IOptions<OllamaOpenAiOptions> options,
                 roundTrips,
                 UsedToolCalling: false,
                 UsedStreaming: false,
-                UsedVectorMemory: true,
+                UsedVectorMemory: false,
                 LastErrorCode: null,
-                Extra: new Dictionary<string, string> { ["orchestration"] = "sequential-autogen-openai-chat-agent" }));
+                Extra: new Dictionary<string, string>
+                {
+                    ["orchestration"] = "sequential-autogen-role-model",
+                    ["agent"] = resumeCoach.Name
+                }));
     }
 
     private static int ApproxTokens(string text) => Math.Max(1, text.Length / 4);

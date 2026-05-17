@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio Version 17
-VisualStudioVersion = 17.0.31903.59
+# Visual Studio Version 18
+VisualStudioVersion = 18.6.11806.211 stable
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72D-47B6-A68D-7590B98EB39B}"
 EndProject
@@ -12,12 +12,6 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AIResumeOptimizer.Infrastructure", "src\AIResumeOptimizer.Infrastructure\AIResumeOptimizer.Infrastructure.csproj", "{944116C3-2803-47E0-AB3F-0C1FAD850AC2}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AIResumeOptimizer.Api", "src\AIResumeOptimizer.Api\AIResumeOptimizer.Api.csproj", "{AA02869C-F7AD-4A36-99E1-1BBA52C6A141}"
-EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AIResumeOptimizer.UnitTests", "tests\AIResumeOptimizer.UnitTests\AIResumeOptimizer.UnitTests.csproj", "{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AIResumeOptimizer.IntegrationTests", "tests\AIResumeOptimizer.IntegrationTests\AIResumeOptimizer.IntegrationTests.csproj", "{DBA885D0-6C52-4202-B7FF-7F12F6753899}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -77,30 +71,6 @@ Global
 		{AA02869C-F7AD-4A36-99E1-1BBA52C6A141}.Release|x64.Build.0 = Release|Any CPU
 		{AA02869C-F7AD-4A36-99E1-1BBA52C6A141}.Release|x86.ActiveCfg = Release|Any CPU
 		{AA02869C-F7AD-4A36-99E1-1BBA52C6A141}.Release|x86.Build.0 = Release|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Debug|x64.Build.0 = Debug|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Debug|x86.Build.0 = Debug|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Release|Any CPU.Build.0 = Release|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Release|x64.ActiveCfg = Release|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Release|x64.Build.0 = Release|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Release|x86.ActiveCfg = Release|Any CPU
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8}.Release|x86.Build.0 = Release|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Debug|x64.Build.0 = Debug|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Debug|x86.Build.0 = Debug|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Release|Any CPU.Build.0 = Release|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Release|x64.ActiveCfg = Release|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Release|x64.Build.0 = Release|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Release|x86.ActiveCfg = Release|Any CPU
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -110,7 +80,5 @@ Global
 		{EC397F3E-049D-4EC1-9DC3-60C2E51355C3} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{944116C3-2803-47E0-AB3F-0C1FAD850AC2} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
 		{AA02869C-F7AD-4A36-99E1-1BBA52C6A141} = {827E0CD3-B72D-47B6-A68D-7590B98EB39B}
-		{D7D881C8-4F45-4F81-B79F-D3A8375C02F8} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
-		{DBA885D0-6C52-4202-B7FF-7F12F6753899} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

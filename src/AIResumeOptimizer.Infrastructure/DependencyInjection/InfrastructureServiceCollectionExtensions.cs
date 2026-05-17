@@ -27,9 +27,12 @@ public static class InfrastructureServiceCollectionExtensions
         var persistence = configuration.GetSection(DataPersistenceOptions.SectionName).Get<DataPersistenceOptions>()
                           ?? new DataPersistenceOptions();
 
-        if (hostEnvironment.IsEnvironment("Testing"))
+        // Use in-memory DB for local development and automated tests so that
+        // neither requires a live Postgres instance. Production (any other env) uses Npgsql.
+        if (hostEnvironment.IsEnvironment("Testing") || hostEnvironment.IsDevelopment())
         {
-            services.AddDbContext<OptimizationDbContext>(o => o.UseInMemoryDatabase("resume-optimizer-tests"));
+            services.AddDbContext<OptimizationDbContext>(o =>
+                o.UseInMemoryDatabase("resume-optimizer-dev"));
         }
         else
         {
@@ -57,13 +60,14 @@ public static class InfrastructureServiceCollectionExtensions
             var cfg = new OllamaConfig
             {
                 Endpoint = endpoint,
-                TextModel = new OllamaModelConfig(o.ChatModel),
-                EmbeddingModel = new OllamaModelConfig(o.EmbeddingModel)
+                TextModel = new OllamaModelConfig(o.ChatModel) { MaxTokenTotal = 131072 },
+                EmbeddingModel = new OllamaModelConfig(o.EmbeddingModel) { MaxTokenTotal = 131072 }
             };
 
             return new KernelMemoryBuilder()
                 .WithOllamaTextGeneration(cfg)
                 .WithOllamaTextEmbeddingGeneration(cfg)
+                .WithSearchClientConfig(new SearchClientConfig { MaxAskPromptSize = 131072, MaxMatchesCount = 20, AnswerTokens = 118192 })
                 .WithSimpleVectorDb()
                 .WithSimpleFileStorage()
                 .Build<MemoryServerless>();
